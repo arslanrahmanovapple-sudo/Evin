@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>EVIN – Private Cinema</title>
+<meta name="claude:search" content="EVIN Private Cinema: iki kişilik özel oda, birlikte senkronize film izleme, WebRTC görüntülü ve sesli konuşma, canlı sohbet. Siyah-pembe sinematik tasarım. Watch party benzeri bir uygulama.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#050507;--s:#0e0d12;--s2:#17151d;--p:#ff2e93;--p2:#ff7ac0;--t:#f4f0f5;--m:#8d8795;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:radial-gradient(900px 500px at 50% -10%,#3a0b26 0,transparent 70%),var(--bg);min-height:100vh}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.logo{text-align:center;padding:22px 0 10px}
+.logo b{font-size:44px;letter-spacing:.35em;color:var(--p);text-shadow:0 0 18px #ff2e93aa,0 0 44px #ff2e9355;padding-left:.35em}
+.logo small{display:block;letter-spacing:.5em;color:var(--m);font-size:11px;margin-top:6px}
+.card{background:var(--s);border:1px solid #ffffff12;border-radius:18px;padding:16px}
+button{background:var(--s2);color:var(--t);border:1px solid #ffffff1c;border-radius:12px;padding:11px 14px;font-size:14px;cursor:pointer}
+button.pk{background:linear-gradient(135deg,var(--p),#c4146a);border:0;font-weight:600;box-shadow:0 0 18px #ff2e9355}
+button.off{background:#3a1020;border-color:var(--p)}
+input{background:#000;color:var(--t);border:1px solid #ffffff22;border-radius:12px;padding:11px 12px;font-size:15px;min-width:0;width:100%}
+input:focus{outline:none;border-color:var(--p);box-shadow:0 0 10px #ff2e9355}
+.row{display:flex;gap:8px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}
+#lobby{max-width:460px;margin:18px auto}
+#app{display:none}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:900px){.grid{grid-template-columns:1fr 330px}}
+.stage{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden;position:relative;border:1px solid #ff2e9333}
+.stage iframe,.stage video{width:100%;height:100%;border:0;display:block}
+.ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--m);text-align:center;padding:20px;font-size:14px}
+.cams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cams video{width:100%;aspect-ratio:4/3;background:#000;border-radius:12px;object-fit:cover;border:1px solid #ffffff14}
+#msgs{height:180px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:14px;padding:4px}
+.m{padding:7px 11px;border-radius:12px;max-width:85%;background:var(--s2);word-break:break-word}
+.m.me{align-self:flex-end;background:#5a0f35}
+.note{font-size:12px;color:var(--m);line-height:1.5}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:6px}.dot.on{background:#3df08c;box-shadow:0 0 8px #3df08c}
+</style></head><body><div class="wrap">
+<div class="logo"><b>EVIN</b><small>PRIVATE CINEMA</small></div>
+
+<div id="lobby" class="card col">
+  <button class="pk" id="create">Özel oda oluştur</button>
+  <div class="note" style="text-align:center">veya davet kodunu gir</div>
+  <div class="row"><input id="codeIn" placeholder="Oda kodu" autocapitalize="none" maxlength="12"><button id="joinBtn">Katıl</button></div>
+  <div class="note" id="lobbyNote"></div>
+</div>
+
+<div id="app" class="grid">
+  <div class="col">
+    <div class="card col">
+      <div class="row">
+        <input id="url" placeholder="Film bağlantısı (YouTube, Vimeo, Drive, MP4/WebM...)">
+        <button class="pk" id="load">Aç</button>
+      </div>
+      <div class="stage" id="stage"><div class="ph" id="ph">Bir film bağlantısı yapıştır. İki tarafta da açılır.</div></div>
+      <div class="row" style="flex-wrap:wrap">
+        <button id="bPlay">▶ Oynat</button><button id="bPause">⏸ Duraklat</button>
+        <button id="bBack">−10 sn</button><button id="bFwd">+10 sn</button>
+        <span class="note" id="clock"></span>
+      </div>
+      <div class="note" id="srcNote"></div>
+    </div>
+    <div class="card col">
+      <div class="row" style="flex-wrap:wrap">
+        <button class="pk" id="bAud">🎤 Sesli konuş</button><button id="bCam">📷 Kamera da aç</button>
+        <button id="bMic" disabled>🎤 Mikrofon</button><button id="bVid" disabled>📷 Kamera</button>
+      </div>
+      <div class="cams"><video id="lv" autoplay playsinline muted></video><video id="rv" autoplay playsinline></video></div>
+      <div class="note" id="callNote"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card col">
+      <div><span class="dot" id="dot"></span><span id="status">Bağlanıyor…</span></div>
+      <div class="row"><input id="inv" readonly><button id="copy">Kopyala</button></div>
+      <div class="note" id="invNote"></div>
+    </div>
+    <div class="card col">
+      <div id="msgs"></div>
+      <div class="row"><input id="chatIn" placeholder="Mesaj yaz…" maxlength="400"><button class="pk" id="send">➤</button></div>
+      <div class="row" style="justify-content:space-between"><button class="q">❤️</button><button class="q">😂</button><button class="q">😮</button><button class="q">🔥</button><button class="q">👏</button></div>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let root=null,R=null,code='',myPeer=null,other=null,pc=null,stream=null,polite=false,making=false,ignore=false,src=null,vEl=null,ytT=0,ytState=-1,quiet=0;
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+const rc=()=>Math.random().toString(36).slice(2,8);
+const safe=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,12);
+
+root=true;
+(()=>{const h=safe(location.hash.slice(1)); if(h) enter(h);})();
+$('#create').onclick=()=>root&&enter(rc());
+$('#joinBtn').onclick=()=>{const c=safe($('#codeIn').value);if(c&&root)enter(c)};
+
+
+function connect(c){return new Promise((res,rej)=>{
+  const L={},PL=[];let last=null,done=false;
+  const Rr={emit:(t,d)=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({topic:t,data:d}));return Promise.resolve()},
+    on:(t,f)=>{(L[t]=L[t]||[]).push(f)},onPeers:f=>{PL.push(f);if(last)f(last)}};
+  let ws;
+  function open(){
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+c);
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.type==='peers'){last={peers:m.peers.map(p=>({peer:p,isMe:p===m.me}))};PL.forEach(f=>f(last));if(!done){done=true;res(Rr)}}
+      else if(m.type==='full'){done=true;rej({message:'Oda dolu (en fazla 2 kişi).'});ws.onclose=null}
+      else(L[m.topic]||[]).forEach(f=>f({data:m.data,isMe:false,sameTab:false,peer:m.from}))};
+    ws.onclose=()=>{$('#status').textContent='Bağlantı koptu, yeniden bağlanıyor…';$('#dot').className='dot';setTimeout(open,2000)};
+    ws.onerror=()=>{if(!done){done=true;rej({message:'Sunucuya bağlanılamadı.'})}};
+  }
+  open();
+})}
+
+async function enter(c){
+  code=c;try{history.replaceState(null,'','#'+c)}catch(e){}
+  try{R=await connect(c)}catch(e){$('#lobbyNote').textContent='Odaya girilemedi: '+(e.message||e.code);return}
+  $('#lobby').style.display='none';$('#app').style.display='grid';
+  $('#inv').value=location.origin+'/#'+c;
+  $('#invNote').textContent='Oda kodu: '+c+'. Bu bağlantıyı karşı tarafa at, tıklayınca direkt odaya girer.';
+  R.onPeers(ch=>{
+    const others=ch.peers.filter(p=>!p.isMe);
+    myPeer=(ch.peers.find(p=>p.isMe)||{}).peer;
+    const o=others[0];
+    $('#dot').className='dot'+(o?' on':'');
+    $('#status').textContent=o?'İkiniz de odadasınız':'Karşı tarafı bekliyor…';
+    if(o&&(!other||other!==o.peer)){other=o.peer;polite=myPeer>other;setupPC();if(src)R.emit('load',{src})}
+    if(!o){other=null}
+  });
+  R.on('chat',m=>{if(m.isMe&&m.sameTab)return;addMsg(m.data&&m.data.t,false)});
+  R.on('load',m=>{if(!m.isMe&&m.data&&m.data.src)openSrc(m.data.src,true)});
+  R.on('ctl',m=>{if(m.isMe&&m.sameTab)return;applyCtl(m.data||{})});
+  R.on('sig',m=>{if(m.isMe||!m.data||m.data.to!==myPeer)return;onSig(m.data)});
+}
+
+function addMsg(t,me){if(typeof t!=='string')return;const d=document.createElement('div');d.className='m'+(me?' me':'');d.textContent=t.slice(0,400);const b=$('#msgs');b.appendChild(d);b.scrollTop=b.scrollHeight}
+function sendChat(t){t=(t||'').trim();if(!t||!R)return;addMsg(t,true);R.emit('chat',{t})}
+$('#send').onclick=()=>{sendChat($('#chatIn').value);$('#chatIn').value=''};
+$('#chatIn').onkeydown=e=>{if(e.key==='Enter')$('#send').click()};
+document.querySelectorAll('.q').forEach(b=>b.onclick=()=>sendChat(b.textContent));
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#inv').value+'')}catch(e){$('#inv').select()}$('#copy').textContent='Kopyalandı'};
+
+/* ---------- Video ---------- */
+function parse(u){
+  u=(u||'').trim();let m;
+  if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/))return{k:'yt',id:m[1]};
+  if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{k:'vm',id:m[1]};
+  if(m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))return{k:'gd',id:m[1]};
+  if(m=u.match(/dailymotion\.com\/video\/([\w]+)|dai\.ly\/([\w]+)/))return{k:'dm',id:m[1]||m[2]};
+  if(/^https:\/\/.+\.(mp4|webm|ogg|ogv)(\?.*)?$/i.test(u))return{k:'file',u};
+  if(/^netflix|disneyplus|primevideo|hbomax|max\.com/i.test(u.replace(/^https?:\/\/(www\.)?/,'')))return{k:'drm'};
+  return null;
+}
+$('#load').onclick=()=>{const u=$('#url').value;if(!R)return;openSrc(u,false)};
+function openSrc(u,remote){
+  const p=parse(u);const st=$('#stage');const n=$('#srcNote');
+  if(!p){n.textContent='Bu bağlantı tanınmadı. YouTube, Vimeo, Drive, Dailymotion veya doğrudan https MP4/WebM/OGG bağlantısı kullan.';return}
+  if(p.k==='drm'){n.textContent='Netflix, Disney+ gibi DRM korumalı platformlar uygulamaya gömülemez ve korumalar aşılamaz. İkiniz de kendi hesabınızla kendi cihazınızda aynı filmi açıp, burada yalnızca görüntülü konuşma ve sohbeti kullanabilirsiniz.';return}
+  src=u;if(!remote&&R)R.emit('load',{src:u});
+  st.innerHTML='';vEl=null;ytState=-1;
+  const O=encodeURIComponent(location.origin);
+  if(p.k==='file'){vEl=document.createElement('video');vEl.src=p.u;vEl.controls=true;vEl.playsInline=true;st.appendChild(vEl);
+    vEl.onplay=()=>send({a:'play',t:vEl.currentTime});vEl.onpause=()=>send({a:'pause',t:vEl.currentTime});vEl.onseeked=()=>send({a:'seek',t:vEl.currentTime});
+    vEl.onerror=()=>n.textContent='Video yüklenemedi. Sunucu doğrudan oynatmaya veya başka siteden gömülmeye izin vermiyor olabilir.';
+    n.textContent='Doğrudan dosya: oynat/duraklat/ileri sarma iki tarafta senkron.'}
+  else{const f=document.createElement('iframe');f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;
+    if(p.k==='yt'){f.src='https://www.youtube.com/embed/'+p.id+'?enablejsapi=1&playsinline=1&rel=0&origin='+O;f.onload=()=>f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*');
+      n.textContent='YouTube: oynat/duraklat/sarma düğmeleri senkron. Video sahibi gömmeyi kapattıysa açılmaz.'}
+    if(p.k==='vm'){f.src='https://player.vimeo.com/video/'+p.id;n.textContent='Vimeo: senkron düğmeleri çalışır.'}
+    if(p.k==='gd'){f.src='https://drive.google.com/file/d/'+p.id+'/preview';n.textContent='Drive: dosyanın "bağlantıya sahip herkes" olarak paylaşılması gerekir. Oynatma kontrolü Drive içindedir; senkron için "3-2-1 birlikte basın" yöntemi gerekir.'}
+    if(p.k==='dm'){f.src='https://www.dailymotion.com/embed/video/'+p.id;n.textContent='Dailymotion: otomatik senkron yok, oynatıcıyı iki taraf kendi basar.'}
+    st.appendChild(f);vEl=f;vEl._k=p.k}
+}
+function cmd(a,t){
+  if(!vEl)return;
+  if(vEl.tagName==='VIDEO'){quiet=Date.now()+600;if(t!=null&&Math.abs(vEl.currentTime-t)>1.2)vEl.currentTime=t;if(a==='play')vEl.play().catch(()=>{$('#srcNote').textContent='Tarayıcı otomatik oynatmayı engelledi; ▶ düğmesine bas.'});if(a==='pause')vEl.pause();return}
+  const w=vEl.contentWindow,k=vEl._k;
+  if(k==='yt'){const f=(fn,args)=>w.postMessage(JSON.stringify({event:'command',func:fn,args:args||[]}),'*');
+    if(t!=null)f('seekTo',[t,true]);if(a==='play')f('playVideo');if(a==='pause')f('pauseVideo')}
+  if(k==='vm'){const f=o=>w.postMessage(JSON.stringify(o),'*');if(t!=null)f({method:'setCurrentTime',value:t});if(a==='play')f({method:'play'});if(a==='pause')f({method:'pause'})}
+}
+function now(){return vEl&&vEl.tagName==='VIDEO'?vEl.currentTime:ytT}
+function send(o){if(Date.now()<quiet||!R)return;R.emit('ctl',o)}
+function applyCtl(d){cmd(d.a,d.t)}
+function act(a,t){if(t==null)t=now();cmd(a,t);if(R)R.emit('ctl',{a,t})}
+$('#bPlay').onclick=()=>act('play');$('#bPause').onclick=()=>act('pause');
+$('#bBack').onclick=()=>act('seek',Math.max(0,now()-10));$('#bFwd').onclick=()=>act('seek',now()+10);
+addEventListener('message',e=>{
+  if(typeof e.data!=='string'||!/youtube/.test(e.origin))return;
+  try{const d=JSON.parse(e.data);if(d.event==='infoDelivery'&&d.info){if(d.info.currentTime!=null)ytT=d.info.currentTime;
+    if(d.info.playerState!=null&&d.info.playerState!==ytState){ytState=d.info.playerState}}}catch(x){}
+});
+setInterval(()=>{const t=now();$('#clock').textContent=vEl?(Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')):''},1000);
+
+/* ---------- WebRTC ---------- */
+$('#bAud').onclick=()=>startMedia(false);$('#bCam').onclick=()=>startMedia(true);
+async function startMedia(vid){
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:vid?{facingMode:'user',width:{ideal:640}}:false})}
+  catch(e){try{stream=await navigator.mediaDevices.getUserMedia({audio:true});$('#callNote').textContent='Kamera açılamadı, yalnızca ses kullanılıyor.'}catch(e2){$('#callNote').textContent='Kamera/mikrofon izni alınamadı ('+(e2.name||'hata')+'). Tarayıcı ayarlarından izin ver. Bu sayfa gömülü bir çerçevede açıldıysa izin tamamen engellenmiş olabilir; bağlantıyı yeni sekmede aç.';return}}
+  $('#lv').srcObject=stream;$('#bMic').disabled=false;$('#bVid').disabled=!stream.getVideoTracks().length;$('#bAud').style.display='none';$('#bCam').style.display='none';
+  setupPC();
+}
+function tog(kind,btn){const t=kind==='a'?stream.getAudioTracks():stream.getVideoTracks();t.forEach(x=>x.enabled=!x.enabled);btn.classList.toggle('off',t[0]&&!t[0].enabled)}
+$('#bMic').onclick=e=>tog('a',e.currentTarget);$('#bVid').onclick=e=>tog('v',e.currentTarget);
+function sig(d){R&&other&&R.emit('sig',Object.assign({to:other},d))}
+function setupPC(){
+  if(!other)return;
+  if(pc){try{pc.close()}catch(e){}}
+  pc=new RTCPeerConnection(ICE);const rs=new MediaStream();$('#rv').srcObject=rs;
+  if(stream)stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+  pc.ontrack=e=>{rs.addTrack(e.track);$('#callNote').textContent=''};
+  pc.onicecandidate=e=>{if(e.candidate)sig({c:e.candidate})};
+  pc.onnegotiationneeded=async()=>{try{making=true;await pc.setLocalDescription();sig({d:pc.localDescription})}catch(e){}finally{making=false}};
+  pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed')pc.restartIce();if(pc.iceConnectionState==='disconnected')setTimeout(()=>pc&&pc.iceConnectionState==='disconnected'&&pc.restartIce(),3000)};
+}
+async function onSig(m){
+  if(!pc){setupPC();if(!pc)return}
+  try{
+    if(m.d){const off=m.d.type==='offer'&&(making||pc.signalingState!=='stable');ignore=!polite&&off;if(ignore)return;
+      await pc.setRemoteDescription(m.d);if(m.d.type==='offer'){await pc.setLocalDescription();sig({d:pc.localDescription})}}
+    else if(m.c){try{await pc.addIceCandidate(m.c)}catch(e){if(!ignore)throw e}}
+  }catch(e){}
+}
+</script></body></html>
