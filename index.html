@@ -13,16 +13,9 @@ html{background:linear-gradient(180deg,#fff8fb 0,#ffeaf2 100%) fixed}
 html,body{margin:0;color:var(--ink);font-family:'Figtree',system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 body{min-height:100vh}
 
-/* arka plan: fotoğraf + küçük kalpler + kırmızı perde */
 .photo{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 18% 18%,rgba(226,93,157,.22),transparent 34%),radial-gradient(ellipse at 82% 72%,rgba(153,94,190,.18),transparent 38%),linear-gradient(145deg,#17111f 0%,#281629 48%,#171522 100%)}
-
 .hearts{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.72;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='300' viewBox='0 0 320 300'%3E%3Cg fill='none' stroke='%23ffd8e8' stroke-width='2' opacity='.82'%3E%3Cpath d='M42 48c-19-19-39 8 0 34 39-26 19-53 0-34z' fill='%23f5a9ce' fill-opacity='.42'/%3E%3Cpath d='M240 44c-8-16-27-10-24 5 2 9 13 14 24 23 11-9 22-14 24-23 3-15-16-21-24-5z' fill='%23fff0f6' fill-opacity='.55'/%3E%3Cpath d='M147 185c-13-18-30-4-20 10-13 5-8 23 7 20 0 15 18 17 20 2 13 9 25-6 14-16 12-12-3-26-17-16-1-13-17-14-19 0z' fill='%23ffb8d5' fill-opacity='.5'/%3E%3C/g%3E%3Cg fill='%23fff0f6' opacity='.88'%3E%3Cpath d='M75 208c-19-21-34-2-19 14-15 15 3 29 17 15 12 15 30 1 17-14 14-17-2-31-15-15z'/%3E%3Cpath d='M278 230l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1z'/%3E%3C/g%3E%3Cg stroke='%23f7c6dc' stroke-width='2' fill='%23e98ab7' fill-opacity='.3'%3E%3Cpath d='M190 70c-20-28-42-3-20 17-22 20 3 39 20 18 17 21 42 2 20-18 22-20 0-45-20-17z'/%3E%3Cpath d='M48 260c-7-11-18-4-12 6-10 5-5 17 6 13 2 12 15 11 16-1 10 5 17-7 8-13 7-10-5-18-13-5z'/%3E%3C/g%3E%3C/svg%3E");background-size:320px 300px}
 .curtain{display:none}
-/* eski perde dekoru kaldırıldı */
-/* eski perde dekoru kaldırıldı */
-/* eski perde dekoru kaldırıldı */
-/* eski perde dekoru kaldırıldı */
-/* eski perde dekoru kaldırıldı */
 
 .wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:22px 16px 28px}
 .logo{text-align:center;padding:20px 0 8px}
@@ -79,7 +72,7 @@ button:focus-visible{outline:3px solid #ff9cc3;outline-offset:2px}
   <div class="col">
     <div class="card col">
       <div class="row">
-        <input id="url" placeholder="Film bağlantısı (YouTube, Vimeo, Drive, MP4/WebM...)">
+        <input id="url" placeholder="Film bağlantısı (Dzen, OK.ru, YouTube, Vimeo, Drive, MP4/WebM...)">
         <button class="pk" id="load">Aç</button>
       </div>
       <div class="stage" id="stage"><div class="ph" id="ph">Bir film bağlantısı yapıştır. İki tarafta da açılır.</div></div>
@@ -92,7 +85,7 @@ button:focus-visible{outline:3px solid #ff9cc3;outline-offset:2px}
     </div>
     <div class="card col">
       <div class="row" style="flex-wrap:wrap">
-        <button class="pk" id="bAud">🎤 Sesli konuş</button><button id="bCam">📷 Kamera da aç</button>
+        <button class="pk" id="bAud">🎤 Sesli konuş</button><button class="bCam" id="bCam">📷 Kamera da aç</button>
         <button id="bMic" disabled>🎤 Mikrofon</button><button id="bVid" disabled>📷 Kamera</button>
       </div>
       <div class="cams"><video id="lv" autoplay playsinline muted></video><video id="rv" autoplay playsinline></video></div>
@@ -124,7 +117,6 @@ root=true;
 (()=>{const h=safe(location.hash.slice(1)); if(h) enter(h);})();
 $('#create').onclick=()=>root&&enter(rc());
 $('#joinBtn').onclick=()=>{const c=safe($('#codeIn').value);if(c&&root)enter(c)};
-
 
 function connect(c){return new Promise((res,rej)=>{
   const L={},PL=[];let last=null,done=false;
@@ -173,7 +165,24 @@ $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#inv').v
 
 /* ---------- Video ---------- */
 function parse(u){
-  u=(u||'').trim();let m;
+  u=(u||'').trim();let m,url;
+  try{url=new URL(u)}catch{url=null}
+  const host=url?url.hostname.replace(/^www\./,'').toLowerCase():'';
+
+  if(host==='dzen.ru'||host.endsWith('.dzen.ru')||host==='in.dzen'||host.endsWith('.in.dzen')){
+    const idMatch=u.match(/\/(?:video\/watch|embed)\/([a-zA-Z0-9_-]+)/);
+    if(idMatch)return{k:'dzen',id:idMatch[1],embed:'https://dzen.ru/embed/'+idMatch[1]};
+    if(/\/embed\//i.test(u))return{k:'dzen',embed:u};
+    return{k:'dzen_err'};
+  }
+
+  if(host==='ok.ru'||host.endsWith('.ok.ru')||host==='okey.ru'||host.endsWith('.okey.ru')){
+    const idMatch=u.match(/\/(?:videoembed|video)\/(\d+)/);
+    if(idMatch)return{k:'okru',id:idMatch[1],embed:'https://ok.ru/videoembed/'+idMatch[1]};
+    if(/\/videoembed\//i.test(u))return{k:'okru',embed:u};
+    return{k:'okru_err'};
+  }
+
   if(m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/))return{k:'yt',id:m[1]};
   if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{k:'vm',id:m[1]};
   if(m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))return{k:'gd',id:m[1]};
@@ -185,20 +194,24 @@ function parse(u){
 $('#load').onclick=()=>{const u=$('#url').value;if(!R)return;openSrc(u,false)};
 function openSrc(u,remote){
   const p=parse(u);const st=$('#stage');const n=$('#srcNote');
-  if(!p){n.textContent='Bu bağlantı tanınmadı. YouTube, Vimeo, Drive, Dailymotion veya doğrudan https MP4/WebM/OGG bağlantısı kullan.';return}
-  if(p.k==='drm'){n.textContent='Netflix, Disney+ gibi DRM korumalı platformlar uygulamaya gömülemez ve korumalar aşılamaz. İkiniz de kendi hesabınızla kendi cihazınızda aynı filmi açıp, burada yalnızca görüntülü konuşma ve sohbeti kullanabilirsiniz.';return}
+  if(!p){n.textContent='Bu bağlantı tanınmadı. Dzen, OK.ru, YouTube, Vimeo, Drive, Dailymotion veya doğrudan https MP4/WebM/OGG bağlantısı kullan.';return}
+  if(p.k==='dzen_err'){n.textContent='Dzen video ID ayrıştırılamadı. dzen.ru/video/watch/... veya embed bağlantısı dene.';return}
+  if(p.k==='okru_err'){n.textContent='OK.ru video ID ayrıştırılamadı. Gizli veya özel videolar açılmayabilir.';return}
+  if(p.k==='drm'){n.textContent='Netflix, Disney+ gibi DRM korumalı platformlar uygulamaya gömülemez ve korumalar aşılamaz.';return}
   src=u;if(!remote&&R)R.emit('load',{src:u});
   st.innerHTML='';vEl=null;ytState=-1;
   const O=encodeURIComponent(location.origin);
   if(p.k==='file'){vEl=document.createElement('video');vEl.src=p.u;vEl.controls=true;vEl.playsInline=true;st.appendChild(vEl);
     vEl.onplay=()=>send({a:'play',t:vEl.currentTime});vEl.onpause=()=>send({a:'pause',t:vEl.currentTime});vEl.onseeked=()=>send({a:'seek',t:vEl.currentTime});
-    vEl.onerror=()=>n.textContent='Video yüklenemedi. Sunucu doğrudan oynatmaya veya başka siteden gömülmeye izin vermiyor olabilir.';
+    vEl.onerror=()=>n.textContent='Video yüklenemedi. Sunucu doğrudan oynatmaya veya gömülmeye izin vermiyor olabilir.';
     n.textContent='Doğrudan dosya: oynat/duraklat/ileri sarma iki tarafta senkron.'}
-  else{const f=document.createElement('iframe');f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;
+  else{const f=document.createElement('iframe');f.allow='autoplay; fullscreen; encrypted-media; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';
+    if(p.k==='dzen'){f.src=p.embed;n.textContent='Dzen embed açıldı. Dış oynatma kontrol API olmadığı için otomatik senkron desteklenmiyor.'}
+    if(p.k==='okru'){f.src=p.embed;n.textContent='OK.ru embed açıldı. Özel veya gömmeye kapalı videolar engellenebilir; otomatik zaman senkronu sınırlı.'}
     if(p.k==='yt'){f.src='https://www.youtube.com/embed/'+p.id+'?enablejsapi=1&playsinline=1&rel=0&origin='+O;f.onload=()=>f.contentWindow.postMessage(JSON.stringify({event:'listening',id:1}),'*');
       n.textContent='YouTube: oynat/duraklat/sarma düğmeleri senkron. Video sahibi gömmeyi kapattıysa açılmaz.'}
     if(p.k==='vm'){f.src='https://player.vimeo.com/video/'+p.id;n.textContent='Vimeo: senkron düğmeleri çalışır.'}
-    if(p.k==='gd'){f.src='https://drive.google.com/file/d/'+p.id+'/preview';n.textContent='Drive: dosyanın "bağlantıya sahip herkes" olarak paylaşılması gerekir. Oynatma kontrolü Drive içindedir; senkron için "3-2-1 birlikte basın" yöntemi gerekir.'}
+    if(p.k==='gd'){f.src='https://drive.google.com/file/d/'+p.id+'/preview';n.textContent='Drive: dosyanın "bağlantıya sahip herkes" olarak paylaşılması gerekir.'}
     if(p.k==='dm'){f.src='https://www.dailymotion.com/embed/video/'+p.id;n.textContent='Dailymotion: otomatik senkron yok, oynatıcıyı iki taraf kendi basar.'}
     st.appendChild(f);vEl=f;vEl._k=p.k}
 }
@@ -206,6 +219,7 @@ function cmd(a,t){
   if(!vEl)return;
   if(vEl.tagName==='VIDEO'){quiet=Date.now()+600;if(t!=null&&Math.abs(vEl.currentTime-t)>1.2)vEl.currentTime=t;if(a==='play')vEl.play().catch(()=>{$('#srcNote').textContent='Tarayıcı otomatik oynatmayı engelledi; ▶ düğmesine bas.'});if(a==='pause')vEl.pause();return}
   const w=vEl.contentWindow,k=vEl._k;
+  if(k==='dzen'||k==='okru'){$('#srcNote').textContent=(k==='dzen'?'Dzen':'OK.ru')+' için karşı taraftan "'+a+'" uyarısı geldi (otomatik zaman kontrolü desteklenmiyor).';return}
   if(k==='yt'){const f=(fn,args)=>w.postMessage(JSON.stringify({event:'command',func:fn,args:args||[]}),'*');
     if(t!=null)f('seekTo',[t,true]);if(a==='play')f('playVideo');if(a==='pause')f('pauseVideo')}
   if(k==='vm'){const f=o=>w.postMessage(JSON.stringify(o),'*');if(t!=null)f({method:'setCurrentTime',value:t});if(a==='play')f({method:'play'});if(a==='pause')f({method:'pause'})}
@@ -228,7 +242,7 @@ $('#bAud').onclick=()=>startMedia(false);$('#bCam').onclick=()=>startMedia(true)
 async function startMedia(vid){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:vid?{facingMode:'user',width:{ideal:640}}:false})}
-  catch(e){try{stream=await navigator.mediaDevices.getUserMedia({audio:true});$('#callNote').textContent='Kamera açılamadı, yalnızca ses kullanılıyor.'}catch(e2){$('#callNote').textContent='Kamera/mikrofon izni alınamadı ('+(e2.name||'hata')+'). Tarayıcı ayarlarından izin ver. Bu sayfa gömülü bir çerçevede açıldıysa izin tamamen engellenmiş olabilir; bağlantıyı yeni sekmede aç.';return}}
+  catch(e){try{stream=await navigator.mediaDevices.getUserMedia({audio:true});$('#callNote').textContent='Kamera açılamadı, yalnızca ses kullanılıyor.'}catch(e2){$('#callNote').textContent='Kamera/mikrofon izni alınamadı ('+(e2.name||'hata')+').';return}}
   $('#lv').srcObject=stream;$('#bMic').disabled=false;$('#bVid').disabled=!stream.getVideoTracks().length;$('#bAud').style.display='none';$('#bCam').style.display='none';
   setupPC();
 }
